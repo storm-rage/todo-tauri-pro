@@ -1,0 +1,40 @@
+// ===== 主题色板 =====
+$primary: #3b82f6;
+$primary-weak: #eef2ff;      // 主色淡背景（hover / active 底色）
+$primary-border: #c7d2fe;    // 主色淡边框
+$primary-drag: #a5b4fc;      // 拖拽占位边框
+
+$success: #22c55e;
+$danger: #ef4444;
+$danger-weak: #fee2e2;
+
+// ===== 浅色文字层级 =====
+$text: #1a1a2e;
+$text-2: #555;
+$text-3: #888;
+$text-4: #999;
+$muted: #aaa;
+$faint: #bbb;
+
+// ===== 浅色面与描边 =====
+$panel: #fff;
+$bg-soft: #fafafa;
+$bg-hover: #f8f8f8;
+$border: #e0e0e0;
+$divider: #f0f0f0;
+
+// ===== 暗色主题 =====
+$d-text: #e4e6eb;
+$d-page: #161616;
+$d-panel: #1e1e1e;
+$d-panel-2: #252525;
+$d-hover: #2a2a2a;
+$d-border: #3a3a3a;
+$d-weak: #1e2a4a;           // 暗色下的主色淡背景
+$d-primary: #6b8cff;        // 暗色下的主色文字
+$d-muted: #666;
+$d-faint: #555;
+
+// ===== 滚动条 =====
+$scroll-thumb: #d0d0d0;
+$scroll-thumb-hover: #b0b0b0;

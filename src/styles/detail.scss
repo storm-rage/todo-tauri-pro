@@ -1,0 +1,179 @@
+@use "variables" as *;
+
+/* ========== 右栏：任务详情 ========== */
+.col-detail {
+  flex: 1; min-height: 0;
+  display: flex; flex-direction: column;
+  padding: 20px 24px;
+  overflow-y: hidden;
+  background: #f8f9fa;
+}
+:root.dark .col-detail { background: $d-page; }
+
+.detail-top { margin-bottom: 16px; }
+.detail-group-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 12px; border-radius: 12px;
+  font-size: 0.78em; font-weight: 600;
+}
+.badge-dot { width: 7px; height: 7px; border-radius: 50%; }
+:root.dark .detail-group-badge { opacity: 0.9; }
+
+.detail-card {
+  flex: 1; min-height: 0;
+  display: flex; flex-direction: column;
+  background: $panel;
+  border-radius: 14px;
+  padding: 24px;
+  box-shadow: 0 1px 6px rgba(0,0,0,0.05);
+}
+:root.dark .detail-card { background: $d-panel; box-shadow: 0 1px 6px rgba(0,0,0,0.3); }
+
+.detail-title-row {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 16px;
+  /* padding-bottom: 16px; */
+  border-bottom: 1px solid $divider;
+  flex-shrink: 0;
+}
+:root.dark .detail-title-row { border-bottom-color: #2a2a2a; }
+
+.detail-title-input {
+  flex: 1; font-size: 1.2em; font-weight: 700;
+  border: none; outline: none; background: transparent;
+  padding: 4px 8px; border-radius: 6px;
+  transition: background 0.2s;
+}
+.detail-title-input:focus { background: #f0f2f5; }
+.detail-title-input.crossed { text-decoration: line-through; color: $text-4; }
+:root.dark .detail-title-input { color: $d-text; }
+:root.dark .detail-title-input.crossed { color: $d-muted; }
+
+.detail-fields { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; }
+
+.field {
+  display: flex; align-items: center; gap: 12px;
+}
+.field label {
+  /* width: 50px;  */
+  flex-shrink: 0;
+  font-size: 0.82em; color: $text-3; font-weight: 600;
+}
+.field.full { flex-direction: column; align-items: flex-start; }
+.field.full label { width: auto; margin-bottom: 6px; }
+
+.created-at-value {
+  font-size: 0.8em; color: $text-4;
+  flex-shrink: 0;
+}
+:root.dark .created-at-value { color: #777; }
+
+/* 步骤区域：自动撑开剩余高度，超出滚动 */
+.steps-field {
+  flex: 1; min-height: 120px;
+  align-items: stretch;
+}
+.steps-field .steps-header { flex-shrink: 0; }
+
+.status-select {
+  /* padding: 5px 10px;  */
+  border: 1.5px solid $border;
+  border-radius: 8px; font-size: 0.85em; font-weight: 600;
+  cursor: pointer; background: $panel; outline: none; appearance: auto;
+  flex-shrink: 0;
+}
+.status-select:hover, .status-select:focus { border-color: $primary; }
+:root.dark .status-select { background: $d-hover; border-color: $d-border; color: $d-text; }
+
+.note-area {
+  width: 100%; padding: 10px 12px;
+  border: 1.5px solid $border; border-radius: 10px;
+  font-size: 0.88em; font-family: inherit;
+  resize: vertical; outline: none; transition: border-color 0.2s;
+}
+.note-area:focus { border-color: $primary; }
+:root.dark .note-area { background: $d-hover; border-color: $d-border; color: $d-text; }
+:root.dark .note-area:focus { border-color: $primary; }
+
+/* 步骤区域 */
+.steps-header {
+  width: 100%;
+  display: flex; align-items: center; gap: 10px;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.step-count {
+  display: flex; align-items: center; gap: 10px;
+}
+.steps-header label {
+  width: auto !important; margin-bottom: 0 !important;
+  font-size: 0.82em; color: $text-3; font-weight: 600;
+}
+.step-progress {
+  font-size: 0.72em; color: $muted;
+  background: #f0f0f0; padding: 1px 8px;
+  margin: 0 8px;
+  border-radius: 8px; font-weight: 600;
+}
+:root.dark .step-progress { background: $d-hover; color: #777; }
+.step-add-btn {
+  margin-left: auto; padding: 3px 12px;
+  border: none; border-radius: 6px;
+  background: $primary-weak; color: $primary;
+  font-size: 0.75em; font-weight: 600; cursor: pointer;
+  transition: all 0.15s;
+}
+.step-add-btn:hover { background: $primary; color: $panel; }
+:root.dark .step-add-btn { background: $d-weak; color: $d-primary; }
+:root.dark .step-add-btn:hover { background: $primary; color: $panel; }
+
+.steps-list {
+  display: flex; flex-direction: column; gap: 6px;
+  width: 100%;
+  flex: 1; min-height: 0;
+  overflow-y: auto;
+}
+.steps-list::-webkit-scrollbar { width: 6px; }
+.steps-list::-webkit-scrollbar-track { background: transparent; }
+.steps-list::-webkit-scrollbar-thumb { background: $scroll-thumb; border-radius: 3px; }
+.steps-list::-webkit-scrollbar-thumb:hover { background: $scroll-thumb-hover; }
+:root.dark .steps-list::-webkit-scrollbar-thumb { background: #3a3a3a; }
+:root.dark .steps-list::-webkit-scrollbar-thumb:hover { background: #555; }
+
+.step-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 10px; border-radius: 8px;
+  background: #f8f9fa; transition: background 0.15s;
+  flex-shrink: 0;
+  cursor: grab;
+}
+.step-item:active { cursor: grabbing; }
+.step-item:hover { background: #f0f2f5; }
+.step-item.dragging { opacity: 0.4; background: $primary-weak; border: 1.5px dashed $primary-drag; }
+.step-item.drop-target { box-shadow: 0 -2px 0 0 $primary; }
+:root.dark .step-item { background: $d-panel-2; }
+:root.dark .step-item:hover { background: $d-hover; }
+:root.dark .step-item.dragging { background: $d-weak; }
+
+.step-input {
+  flex: 1; font-size: 0.85em; padding: 4px 6px;
+  border-radius: 5px; background: transparent;
+  transition: background 0.2s;
+}
+.step-input:focus { background: $panel; }
+.step-input.crossed { text-decoration: line-through; color: $muted; }
+:root.dark .step-input { color: $d-text; }
+:root.dark .step-input:focus { background: #1a1a1a; }
+:root.dark .step-input::placeholder { color: $d-muted; }
+:root.dark .step-input.crossed { color: $d-faint; }
+
+.step-del-btn {
+  width: 20px; height: 20px;
+  border: none; border-radius: 5px;
+  background: transparent; color: #ccc;
+  font-size: 0.7em; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; transition: all 0.15s;
+}
+.step-del-btn:hover { background: $danger-weak; color: $danger; }
+:root.dark .step-del-btn:hover { background: #3b1a1a; color: $danger; }

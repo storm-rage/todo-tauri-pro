@@ -1,0 +1,55 @@
+@use "variables" as *;
+
+.layout {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+.col-resizer {
+  width: 4px;
+  cursor: col-resize;
+  background: transparent;
+  flex-shrink: 0;
+  transition: background 0.15s;
+}
+.col-resizer:hover { background: $primary; }
+:root.dark .col-resizer:hover { background: $primary; }
+
+/* 通用复选框 */
+.todo-check {
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; flex-shrink: 0; cursor: pointer;
+}
+.todo-check input { position: absolute; opacity: 0; width: 0; height: 0; }
+.checkmark {
+  width: 17px; height: 17px;
+  border: 2px solid #ccc; border-radius: 5px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s;
+}
+.todo-check input:checked ~ .checkmark { background: $success; border-color: $success; }
+.todo-check input:checked ~ .checkmark::after {
+  content: "✓"; color: $panel; font-size: 11px; font-weight: 700;
+}
+.todo-check.big { width: 22px; height: 22px; }
+.todo-check.big .checkmark { width: 20px; height: 20px; border-radius: 6px; }
+.todo-check.big input:checked ~ .checkmark::after { font-size: 13px; }
+:root.dark .checkmark { border-color: #555; }
+
+/* 空态 / 页脚 / 详情占位 */
+.empty-tip { text-align: center; color: $faint; padding: 28px 0; font-size: 0.88em; }
+:root.dark .empty-tip { color: $d-faint; }
+
+.col-footer { text-align: center; padding-top: 12px; color: $muted; font-size: 0.78em; border-top: 1px solid $divider; }
+:root.dark .col-footer { border-top-color: #2a2a2a; color: $d-muted; }
+
+.no-detail {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  height: 100%; color: $faint; gap: 8px;
+}
+.no-detail-icon { font-size: 2.5em; }
+.no-detail p { font-size: 0.9em; }
+:root.dark .no-detail { color: $d-faint; }

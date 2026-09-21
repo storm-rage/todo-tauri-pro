@@ -1,0 +1,107 @@
+@use "variables" as *;
+
+/* ========== 中栏：任务列表 ========== */
+.col-tasks {
+  width: 320px; min-width: 280px;
+  border-right: 1px solid #e8e8e8;
+  display: flex; flex-direction: column;
+  padding: 20px 16px;
+  background: $panel;
+}
+:root.dark .col-tasks { background: $d-panel; border-right-color: #2a2a2a; }
+
+.col-tasks-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px;
+}
+.col-tasks-header h1 {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 1.15em; font-weight: 700;
+}
+.header-dot { width: 11px; height: 11px; border-radius: 50%; }
+.task-total { font-size: 0.8em; color: $text-4; }
+:root.dark .task-total { color: $d-muted; }
+
+.add-form { display: flex; gap: 6px; margin-bottom: 14px; }
+.add-input {
+  flex: 1; padding: 8px 12px;
+  border: 1.5px solid $border; border-radius: 9px;
+  font-size: 0.88em; background: $bg-soft;
+  transition: border-color 0.2s; outline: none;
+}
+.add-input:focus { border-color: $primary; background: $panel; }
+.add-btn {
+  width: 32px; height: 32px;
+  border: none; border-radius: 8px;
+  background: transparent; color: $primary;
+  font-size: 1.1em; font-weight: 600; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; transition: all 0.15s;
+}
+.add-btn:hover { background: $primary-weak; }
+:root.dark .add-input { background: $d-hover; border-color: $d-border; color: $d-text; }
+:root.dark .add-input:focus { background: $d-panel; border-color: $primary; }
+:root.dark .add-btn:hover { background: $d-weak; }
+
+.todo-list {
+  list-style: none; flex: 1;
+  overflow-y: auto;
+  display: flex; flex-direction: column; gap: 4px;
+  padding-left: 0;
+}
+
+.todo-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: 10px;
+  cursor: pointer; transition: all 0.15s;
+  border: 1.5px solid transparent;
+}
+.todo-item:hover { background: $bg-hover; }
+.todo-item.active {
+  background: $primary-weak;
+  border-color: $primary-border;
+}
+.todo-item.done { opacity: 0.6; }
+.todo-item.dragging { opacity: 0.4; background: $primary-weak; border: 1.5px dashed $primary-drag; }
+.todo-item.drop-target { box-shadow: 0 -2px 0 0 $primary; }
+:root.dark .todo-item:hover { background: $d-panel-2; }
+:root.dark .todo-item.active { background: $d-weak; border-color: #3b4d8a; }
+:root.dark .todo-item.dragging { background: $d-weak; border-color: #3b4d8a; }
+:root.dark .todo-item.drop-target { box-shadow: 0 -2px 0 0 $d-primary; }
+
+.todo-info {
+  flex: 1; display: flex; flex-direction: column;
+  gap: 3px; min-width: 0;
+}
+.todo-title {
+  font-size: 0.88em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.todo-title.crossed { text-decoration: line-through; color: $muted; }
+:root.dark .todo-title.crossed { color: $d-muted; }
+
+.todo-status-tag {
+  font-size: 0.7em; font-weight: 600;
+  padding: 1px 8px; border-radius: 6px;
+  align-self: flex-start;
+}
+:root.dark .todo-status-tag { opacity: 0.85; }
+
+.todo-meta {
+  display: flex; align-items: center; gap: 8px;
+}
+.todo-date {
+  font-size: 0.7em; color: $faint;
+}
+:root.dark .todo-date { color: $d-faint; }
+
+.delete-btn {
+  width: 22px; height: 22px;
+  border: none; border-radius: 6px;
+  background: transparent; color: #ccc;
+  font-size: 0.75em; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; transition: all 0.15s;
+}
+.delete-btn:hover { background: $danger-weak; color: $danger; }
+:root.dark .delete-btn:hover { background: #3b1a1a; }
