@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from "vue";
+import { ref, computed, watch, onMounted, nextTick } from "vue";
 import { load } from "@tauri-apps/plugin-store";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
@@ -24,6 +24,7 @@ interface Todo {
   groupId: number;
   note: string;
   steps: Step[];
+  createdAt: string;
 }
 
 interface AppData {
@@ -44,11 +45,11 @@ const defaultData: AppData = {
     { id: 3, name: "学习", color: "#22c55e" },
   ],
   todos: [
-    { id: 1, title: "学习 Tauri 框架", status: "in_progress", groupId: 3, note: "", steps: [{ id: 1, text: "阅读官方文档", completed: true }, { id: 2, text: "动手实践示例项目", completed: false }] },
-    { id: 2, title: "搭建项目脚手架", status: "completed", groupId: 2, note: "", steps: [{ id: 3, text: "", completed: false }] },
-    { id: 3, title: "实现 Todo 功能", status: "in_progress", groupId: 2, note: "", steps: [{ id: 4, text: "", completed: false }] },
-    { id: 4, title: "添加数据持久化", status: "not_started", groupId: 2, note: "", steps: [{ id: 5, text: "", completed: false }] },
-    { id: 5, title: "整理笔记", status: "not_started", groupId: 3, note: "", steps: [{ id: 6, text: "", completed: false }] },
+    { id: 1, title: "学习 Tauri 框架", status: "in_progress", groupId: 3, note: "", steps: [{ id: 1, text: "阅读官方文档", completed: true }, { id: 2, text: "动手实践示例项目", completed: false }], createdAt: "2026-09-15T09:00:00.000Z" },
+    { id: 2, title: "搭建项目脚手架", status: "completed", groupId: 2, note: "", steps: [{ id: 3, text: "", completed: false }], createdAt: "2026-09-16T10:30:00.000Z" },
+    { id: 3, title: "实现 Todo 功能", status: "in_progress", groupId: 2, note: "", steps: [{ id: 4, text: "", completed: false }], createdAt: "2026-09-17T14:00:00.000Z" },
+    { id: 4, title: "添加数据持久化", status: "not_started", groupId: 2, note: "", steps: [{ id: 5, text: "", completed: false }], createdAt: "2026-09-18T08:45:00.000Z" },
+    { id: 5, title: "整理笔记", status: "not_started", groupId: 3, note: "", steps: [{ id: 6, text: "", completed: false }], createdAt: "2026-09-19T16:20:00.000Z" },
   ],
   nextGroupId: 4,
   nextTodoId: 6,
@@ -120,6 +121,18 @@ const statusColor: Record<TodoStatus, string> = {
   completed: "#22c55e",
 };
 
+function formatDate(iso: string) {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function formatDateTime(iso: string) {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${formatDate(iso)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 // ===== 数据持久化 =====
 async function saveData() {
   if (!store) return;
@@ -129,7 +142,7 @@ async function saveData() {
     nextGroupId,
     nextTodoId,
     nextStepId,
-  } satisfies AppData);
+  } satisfies Omit<AppData, 'theme'>);
   await store.save();
 }
 
@@ -147,6 +160,9 @@ onMounted(async () => {
       todos.value.forEach(todo => {
         if (!todo.steps) {
           todo.steps = [{ id: nextStepId++, text: "", completed: false }];
+        }
+        if (!todo.createdAt) {
+          todo.createdAt = new Date().toISOString();
         }
       });
       if (groups.value.length > 0) {
@@ -212,6 +228,7 @@ function deleteGroup(id: number) {
 // ===== 拖拽排序 =====
 const dragGroupIndex = ref<number | null>(null);
 const dragTodoIndex = ref<number | null>(null);
+const hoverTodoIndex = ref<number | null>(null); // 在当前可见任务列表中的索引
 
 // ===== 群组栏宽度拖拽 =====
 const groupColWidth = ref(180);
@@ -262,6 +279,7 @@ function onGroupDragEnd() {
 
 function onTodoDragStart(e: DragEvent, index: number) {
   dragTodoIndex.value = index;
+  hoverTodoIndex.value = index;
   e.dataTransfer!.effectAllowed = 'move';
   e.dataTransfer!.setData('text/plain', String(index));
 }
@@ -273,40 +291,167 @@ function onTodoDragOver(e: DragEvent) {
 
 function onTodoDragEnter(e: DragEvent, index: number) {
   e.preventDefault();
-  if (dragTodoIndex.value === null || dragTodoIndex.value === index) return;
-  
-  // 获取当前群组的任务
-  const groupTodos = todos.value.filter((t) => t.groupId === selectedGroupId.value);
-  const draggedTodo = groupTodos[dragTodoIndex.value];
-  const targetTodo = groupTodos[index];
-  
-  if (!draggedTodo || !targetTodo) return;
-  
-  // 在原始数组中找到这两个任务的位置
-  const draggedIdx = todos.value.findIndex((t) => t.id === draggedTodo.id);
-  const targetIdx = todos.value.findIndex((t) => t.id === targetTodo.id);
-  
-  if (draggedIdx === -1 || targetIdx === -1) return;
-  
-  // 交换位置
-  const [dragged] = todos.value.splice(draggedIdx, 1);
-  todos.value.splice(targetIdx, 0, dragged);
-  dragTodoIndex.value = index;
+  // 拖动过程中只记录悬停位置做视觉提示，释放时才换位，避免持续重排抖动
+  hoverTodoIndex.value = index;
 }
 
-function onTodoDrop(e: DragEvent) {
+function onTodoDrop(e: DragEvent, todo: Todo) {
   e.preventDefault();
-  dragTodoIndex.value = null;
+  e.stopPropagation();
+  const from = dragTodoIndex.value;
+  const hover = hoverTodoIndex.value;
+  if (from === null || hover === null) return;
+  const visible = currentGroupTodos.value;
+  // 把可见列表索引换算成全局 todos 数组中的真实索引
+  const fromGlobal = todos.value.findIndex((t) => t.id === visible[from].id);
+  let toGlobal = todos.value.findIndex((t) => t.id === visible[hover].id);
+  // 鼠标在目标项下半部分则插到其后
+  const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+  if (e.clientY > rect.top + rect.height / 2 && toGlobal < todos.value.length - 1) toGlobal += 1;
+  // 动画期间保持拖拽视觉状态，被拖项跟着滑动，结束后再清除
+  flipMoveList(document.querySelector('.todo-list'), () => {
+    const [dragged] = todos.value.splice(fromGlobal, 1);
+    todos.value.splice(toGlobal, 0, dragged);
+  }, () => {
+    dragTodoIndex.value = null;
+    hoverTodoIndex.value = null;
+  });
+}
+
+function onTodoListDrop(e: DragEvent) {
+  // 在列表空白处释放：移到当前分组末尾
+  e.preventDefault();
+  const from = dragTodoIndex.value;
+  if (from === null || hoverTodoIndex.value === null) return;
+  const visible = currentGroupTodos.value;
+  const draggedTodo = visible[from];
+  const fromGlobal = todos.value.findIndex((t) => t.id === draggedTodo.id);
+  // 当前分组最后一个任务的全局索引，夹到合法插入区间 [fromGlobal, length-1]
+  let lastInGroup = fromGlobal;
+  todos.value.forEach((t, i) => { if (t.groupId === draggedTodo.groupId) lastInGroup = i; });
+  const toGlobal = Math.min(Math.max(lastInGroup, fromGlobal), todos.value.length - 1);
+  flipMoveList(document.querySelector('.todo-list'), () => {
+    const [dragged] = todos.value.splice(fromGlobal, 1);
+    todos.value.splice(toGlobal, 0, dragged);
+  }, () => {
+    dragTodoIndex.value = null;
+    hoverTodoIndex.value = null;
+  });
 }
 
 function onTodoDragEnd() {
   dragTodoIndex.value = null;
+  hoverTodoIndex.value = null;
+}
+
+// ===== 步骤拖拽排序 =====
+const dragStepIndex = ref<number | null>(null);
+const hoverStepIndex = ref<number | null>(null);
+
+/** FLIP 动画：先换位，再让列表内各元素从旧位置平滑移动到新位置；done 在全部动画结束后回调 */
+function flipMoveList(list: HTMLElement | null, mutate: () => void, done?: () => void) {
+  if (!list) { mutate(); done?.(); return; }
+  const items = '[data-step-id], [data-todo-id]';
+  const els = Array.from(list.querySelectorAll<HTMLElement>(items));
+  // First：记录换位前各元素位置
+  const firstRects = new Map(els.map((el) => [el, el.getBoundingClientRect()]));
+  mutate();
+  nextTick(() => {
+    const newEls = Array.from(list.querySelectorAll<HTMLElement>(items));
+    let pending = 0;
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      done?.();
+    };
+    newEls.forEach((el) => {
+      const first = firstRects.get(el);
+      if (!first) return;
+      const last = el.getBoundingClientRect();
+      const dy = first.top - last.top;
+      if (Math.abs(dy) < 1) return;
+      // 清掉上一轮可能残留的内联样式，避免测量偏移
+      el.style.transition = '';
+      el.style.transform = '';
+      // Invert：先反向位移回旧位置
+      el.style.transform = `translateY(${dy}px)`;
+      void el.offsetWidth; // 强制重排，提交起始状态
+      // Play：滑动到新位置
+      el.style.transition = 'transform 0.24s cubic-bezier(0.2, 0.6, 0.35, 1)';
+      el.style.transform = '';
+      pending++;
+      const clean = (ev: TransitionEvent) => {
+        if (ev.propertyName !== 'transform') return;
+        el.style.transition = '';
+        el.removeEventListener('transitionend', clean);
+        if (--pending === 0) finish();
+      };
+      el.addEventListener('transitionend', clean);
+    });
+    // 防抖兑底：极端情况下 transitionend 丢失也能恢复状态
+    if (pending > 0) setTimeout(finish, 350);
+    else finish();
+  });
+}
+
+function onStepDragStart(e: DragEvent, index: number) {
+  dragStepIndex.value = index;
+  hoverStepIndex.value = index;
+  e.dataTransfer!.effectAllowed = 'move';
+  e.dataTransfer!.setData('text/plain', String(index));
+}
+
+function onStepDragOver(e: DragEvent) {
+  e.preventDefault();
+  e.dataTransfer!.dropEffect = 'move';
+}
+
+function onStepDragEnter(e: DragEvent, index: number) {
+  e.preventDefault();
+  // 拖动过程中只记录悬停位置做视觉提示，不实时换位，避免长距离拖动时持续重排抖动
+  hoverStepIndex.value = index;
+}
+
+function moveStepTo(todo: Todo, from: number, to: number) {
+  if (from === to) return;
+  flipMoveList(document.querySelector('.steps-list'), () => {
+    const [dragged] = todo.steps.splice(from, 1);
+    todo.steps.splice(to, 0, dragged);
+  });
+}
+
+function onStepDrop(e: DragEvent, todo: Todo) {
+  e.preventDefault();
+  if (dragStepIndex.value === null) return;
+  // 根据释放位置计算插入索引：排除已移出的拖拽项后，鼠标在目标项下半部分则插到其后
+  let to = hoverStepIndex.value ?? dragStepIndex.value;
+  const target = e.currentTarget as HTMLElement;
+  const rect = target.getBoundingClientRect();
+  if (e.clientY > rect.top + rect.height / 2 && to < todo.steps.length - 1) to += 1;
+  moveStepTo(todo, dragStepIndex.value, to);
+  dragStepIndex.value = null;
+  hoverStepIndex.value = null;
+}
+
+function onStepListDrop(e: DragEvent, todo: Todo) {
+  // 在列表空白处释放：移到末尾
+  e.preventDefault();
+  if (dragStepIndex.value === null) return;
+  moveStepTo(todo, dragStepIndex.value, todo.steps.length - 1);
+  dragStepIndex.value = null;
+  hoverStepIndex.value = null;
+}
+
+function onStepDragEnd() {
+  dragStepIndex.value = null;
+  hoverStepIndex.value = null;
 }
 
 function addTodo() {
   const title = newTitle.value.trim();
   if (!title) return;
-  todos.value.push({ id: nextTodoId++, title, status: "not_started", groupId: selectedGroupId.value, note: "", steps: [{ id: nextStepId++, text: "", completed: false }] });
+  todos.value.push({ id: nextTodoId++, title, status: "not_started", groupId: selectedGroupId.value, note: "", steps: [{ id: nextStepId++, text: "", completed: false }], createdAt: new Date().toISOString() });
   newTitle.value = "";
 }
 
@@ -374,7 +519,7 @@ const statusCounts = computed(() => {
     <!-- ===== 左栏：群组列表 ===== -->
     <aside class="col-groups" :style="{ width: groupColWidth + 'px' }">
       <form class="group-add-form" @submit.prevent="addGroup">
-        <input v-model="newGroupName" placeholder="群组名称..." class="group-input" />
+        <input v-model="newGroupName" placeholder="新群组名称..." class="group-input" />
         <button type="submit" class="group-add-btn">＋</button>
       </form>
 
@@ -434,17 +579,18 @@ const statusCounts = computed(() => {
         <button type="submit" class="add-btn">＋</button>
       </form>
 
-      <ul class="todo-list">
+      <ul class="todo-list" @dragover.prevent @drop="onTodoListDrop($event)">
         <li
           v-for="(todo, index) in currentGroupTodos"
           :key="todo.id"
-          :class="['todo-item', { active: selectedTodoId === todo.id, done: todo.status === 'completed', dragging: dragTodoIndex === index }]"
+          :data-todo-id="todo.id"
+          :class="['todo-item', { active: selectedTodoId === todo.id, done: todo.status === 'completed', dragging: dragTodoIndex === index, 'drop-target': hoverTodoIndex === index && dragTodoIndex !== null && dragTodoIndex !== index }]"
           draggable="true"
           @click="selectTodo(todo.id)"
           @dragstart="onTodoDragStart($event, index)"
           @dragover="onTodoDragOver($event)"
           @dragenter="onTodoDragEnter($event, index)"
-          @drop="onTodoDrop($event)"
+          @drop="onTodoDrop($event, todo)"
           @dragend="onTodoDragEnd"
         >
           <label class="todo-check" @click.stop>
@@ -458,9 +604,12 @@ const statusCounts = computed(() => {
 
           <div class="todo-info">
             <span :class="['todo-title', { crossed: todo.status === 'completed' }]">{{ todo.title }}</span>
-            <span class="todo-status-tag" :style="{ color: statusColor[todo.status], background: statusColor[todo.status] + '18' }">
-              {{ statusLabel[todo.status] }}
-            </span>
+            <div class="todo-meta">
+              <span class="todo-status-tag" :style="{ color: statusColor[todo.status], background: statusColor[todo.status] + '18' }">
+                {{ statusLabel[todo.status] }}
+              </span>
+              <span v-if="todo.createdAt" class="todo-date">{{ formatDate(todo.createdAt) }}</span>
+            </div>
           </div>
 
           <button class="delete-btn" @click.stop="removeTodo(todo.id)">✕</button>
@@ -476,12 +625,12 @@ const statusCounts = computed(() => {
     <!-- ===== 右栏：任务详情 ===== -->
     <section class="col-detail">
       <template v-if="selectedTodo">
-        <div class="detail-top">
+        <!-- <div class="detail-top">
           <span class="detail-group-badge" :style="{ background: selectedGroup?.color + '22', color: selectedGroup?.color }">
             <span class="badge-dot" :style="{ background: selectedGroup?.color }"></span>
             {{ selectedGroup?.name }}
           </span>
-        </div>
+        </div> -->
 
         <div class="detail-card">
           <div class="detail-title-row">
@@ -503,28 +652,39 @@ const statusCounts = computed(() => {
           </div>
 
           <div class="detail-fields">
-            <div class="field full state">
-              <label>状态</label>
-              <select
-                class="status-select"
-                :value="selectedTodo.status"
-                @change="selectedTodo.status = ($event.target as HTMLSelectElement).value as TodoStatus"
-                :style="{ color: statusColor[selectedTodo.status] }"
-              >
-                <option v-for="s in (['not_started', 'in_progress', 'completed'] as const)" :key="s" :value="s">
-                  {{ statusLabel[s] }}
-                </option>
-              </select>
-            </div>
-
-            <div class="field full">
+            <div class="field full steps-field">
               <div class="steps-header">
-                <label>步骤</label>
-                <span class="step-progress">{{ stepProgress.done }}/{{ stepProgress.total }}</span>
-                <button class="step-add-btn" @click="addStep(selectedTodo)">＋ 添加步骤</button>
+                <div class="step-count">
+                  <label>步骤</label>
+                  <span class="step-progress">{{ stepProgress.done }}/{{ stepProgress.total }}</span>
+                  <button class="step-add-btn" @click="addStep(selectedTodo)">＋ 添加步骤</button>
+                </div>
+                
+                <!-- <span v-if="selectedTodo.createdAt" class="created-at-value">🕒 {{ formatDateTime(selectedTodo.createdAt) }}</span> -->
+                <select
+                  class="status-select"
+                  :value="selectedTodo.status"
+                  @change="selectedTodo.status = ($event.target as HTMLSelectElement).value as TodoStatus"
+                  :style="{ color: statusColor[selectedTodo.status] }"
+                >
+                  <option v-for="s in (['not_started', 'in_progress', 'completed'] as const)" :key="s" :value="s">
+                    {{ statusLabel[s] }}
+                  </option>
+                </select>
               </div>
-              <div class="steps-list">
-                <div v-for="step in selectedTodo.steps" :key="step.id" class="step-item">
+              <div class="steps-list" @dragover.prevent @drop="onStepListDrop($event, selectedTodo)">
+                <div
+                  v-for="(step, index) in selectedTodo.steps"
+                  :key="step.id"
+                  :data-step-id="step.id"
+                  :class="['step-item', { dragging: dragStepIndex === index, 'drop-target': hoverStepIndex === index && dragStepIndex !== null && dragStepIndex !== index }]"
+                  draggable="true"
+                  @dragstart="onStepDragStart($event, index)"
+                  @dragover="onStepDragOver($event)"
+                  @dragenter="onStepDragEnter($event, index)"
+                  @drop="onStepDrop($event, selectedTodo)"
+                  @dragend="onStepDragEnd"
+                >
                   <label class="todo-check" @click.stop>
                     <input type="checkbox" :checked="step.completed" @change="toggleStep(step)" />
                     <span class="checkmark"></span>
@@ -542,11 +702,9 @@ const statusCounts = computed(() => {
 
             <div class="field full">
               <label>备注</label>
-              <textarea v-model="selectedTodo.note" class="note-area" placeholder="添加备注..." rows="8"></textarea>
+              <textarea v-model="selectedTodo.note" class="note-area" placeholder="添加备注..." rows="3"></textarea>
             </div>
           </div>
-
-          <button class="delete-task-btn" @click="removeTodo(selectedTodo.id)">删除此任务</button>
         </div>
       </template>
 
@@ -853,7 +1011,8 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   border-color: #c7d2fe;
 }
 .todo-item.done { opacity: 0.6; }
-.todo-item.dragging { opacity: 0.5; background: #e0e7ff; border-color: #a5b4fc; }
+.todo-item.dragging { opacity: 0.4; background: #eef2ff; border: 1.5px dashed #a5b4fc; }
+.todo-item.drop-target { box-shadow: 0 -2px 0 0 #3b82f6; }
 
 .todo-check {
   position: relative;
@@ -891,6 +1050,18 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   align-self: flex-start;
 }
 
+.todo-meta {
+  display: flex; align-items: center; gap: 8px;
+}
+.todo-date {
+  font-size: 0.7em; color: #bbb;
+}
+
+.created-at-value {
+  font-size: 0.8em; color: #999;
+  flex-shrink: 0;
+}
+
 .delete-btn {
   width: 22px; height: 22px;
   border: none; border-radius: 6px;
@@ -906,7 +1077,8 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 
 /* ========== 右栏：任务详情 ========== */
 .col-detail {
-  flex: 1;
+  flex: 1; min-height: 0;
+  display: flex; flex-direction: column;
   padding: 20px 24px;
   overflow-y: hidden;
   background: #f8f9fa;
@@ -921,6 +1093,8 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 .badge-dot { width: 7px; height: 7px; border-radius: 50%; }
 
 .detail-card {
+  flex: 1; min-height: 0;
+  display: flex; flex-direction: column;
   background: #fff;
   border-radius: 14px;
   padding: 24px;
@@ -929,8 +1103,10 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 
 .detail-title-row {
   display: flex; align-items: center; gap: 12px;
-  margin-bottom: 22px; padding-bottom: 16px;
+  margin-bottom: 16px; 
+  /* padding-bottom: 16px; */
   border-bottom: 1px solid #f0f0f0;
+  flex-shrink: 0;
 }
 .detail-title-input {
   flex: 1; font-size: 1.2em; font-weight: 700;
@@ -945,23 +1121,32 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   text-decoration: line-through; color: #999;
 }
 
-.detail-fields { display: flex; flex-direction: column; gap: 16px; }
+.detail-fields { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; }
 
 .field {
   display: flex; align-items: center; gap: 12px;
 }
 .field label {
-  width: 50px; flex-shrink: 0;
+  /* width: 50px;  */
+  flex-shrink: 0;
   font-size: 0.82em; color: #888; font-weight: 600;
 }
 .field.full { flex-direction: column; align-items: flex-start; }
 .field.full label { width: auto; margin-bottom: 6px; }
-.field.full.state { flex-direction: row; align-items: flex-start; }
+
+/* 步骤区域：自动撑开剩余高度，超出滚动 */
+.steps-field {
+  flex: 1; min-height: 120px;
+  align-items: stretch;
+}
+.steps-field .steps-header { flex-shrink: 0; }
 
 .status-select {
-  padding: 5px 10px; border: 1.5px solid #e0e0e0;
+  /* padding: 5px 10px;  */
+  border: 1.5px solid #e0e0e0;
   border-radius: 8px; font-size: 0.85em; font-weight: 600;
   cursor: pointer; background: #fff; outline: none; appearance: auto;
+  flex-shrink: 0;
 }
 .status-select:hover, .status-select:focus { border-color: #3b82f6; }
 
@@ -975,7 +1160,9 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 
 /* 步骤区域 */
 .steps-header {
+  width: 100%;
   display: flex; align-items: center; gap: 10px;
+  justify-content: space-between;
   margin-bottom: 8px;
 }
 .steps-header label {
@@ -985,6 +1172,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 .step-progress {
   font-size: 0.72em; color: #aaa;
   background: #f0f0f0; padding: 1px 8px;
+  margin: 0 8px;
   border-radius: 8px; font-weight: 600;
 }
 .step-add-btn {
@@ -998,13 +1186,27 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 
 .steps-list {
   display: flex; flex-direction: column; gap: 6px;
+  width: 100%;
+  flex: 1; min-height: 0;
+  overflow-y: auto;
 }
+.steps-list::-webkit-scrollbar { width: 6px; }
+.steps-list::-webkit-scrollbar-track { background: transparent; }
+.steps-list::-webkit-scrollbar-thumb { background: #d0d0d0; border-radius: 3px; }
+.steps-list::-webkit-scrollbar-thumb:hover { background: #b0b0b0; }
+:root.dark .steps-list::-webkit-scrollbar-thumb { background: #3a3a3a; }
+:root.dark .steps-list::-webkit-scrollbar-thumb:hover { background: #555; }
 .step-item {
   display: flex; align-items: center; gap: 8px;
   padding: 6px 10px; border-radius: 8px;
   background: #f8f9fa; transition: background 0.15s;
+  flex-shrink: 0;
+  cursor: grab;
 }
+.step-item:active { cursor: grabbing; }
 .step-item:hover { background: #f0f2f5; }
+.step-item.dragging { opacity: 0.4; background: #eef2ff; border: 1.5px dashed #a5b4fc; }
+.step-item.drop-target { box-shadow: 0 -2px 0 0 #3b82f6; }
 .step-input {
   flex: 1; font-size: 0.85em; padding: 4px 6px;
   border-radius: 5px; background: transparent;
@@ -1021,15 +1223,6 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   flex-shrink: 0; transition: all 0.15s;
 }
 .step-del-btn:hover { background: #fee2e2; color: #ef4444; }
-
-.delete-task-btn {
-  margin-top: 20px; padding: 7px 16px;
-  border: 1.5px solid #fecaca; border-radius: 8px;
-  background: #fff; color: #ef4444;
-  font-size: 0.82em; font-weight: 600; cursor: pointer;
-  transition: all 0.15s;
-}
-.delete-task-btn:hover { background: #fef2f2; border-color: #ef4444; }
 
 .no-detail {
   display: flex; flex-direction: column;
@@ -1057,6 +1250,8 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 :root.dark .add-input:focus { background: #1e1e1e; border-color: #3b82f6; }
 :root.dark .todo-item:hover { background: #252525; }
 :root.dark .todo-item.active { background: #1e2a4a; border-color: #3b4d8a; }
+:root.dark .todo-item.dragging { background: #1e2a4a; border-color: #3b4d8a; }
+:root.dark .todo-item.drop-target { box-shadow: 0 -2px 0 0 #5b8cff; }
 :root.dark .checkmark { border-color: #555; }
 :root.dark .todo-title.crossed { color: #666; }
 :root.dark .delete-btn:hover { background: #3b1a1a; }
@@ -1076,17 +1271,20 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 :root.dark .step-add-btn:hover { background: #3b82f6; color: #fff; }
 :root.dark .step-item { background: #252525; }
 :root.dark .step-item:hover { background: #2a2a2a; }
+:root.dark .step-item.dragging { background: #1e2a4a; }
+:root.dark .step-input { color: #e4e6eb; }
 :root.dark .step-input:focus { background: #1a1a1a; }
+:root.dark .step-input::placeholder { color: #666; }
 :root.dark .step-input.crossed { color: #555; }
 :root.dark .step-del-btn:hover { background: #3b1a1a; color: #ef4444; }
-:root.dark .delete-task-btn { background: #1e1e1e; border-color: #5a2020; }
-:root.dark .delete-task-btn:hover { background: #3b1a1a; }
 
 :root.dark .no-detail { color: #555; }
 :root.dark .empty-tip { color: #555; }
 :root.dark .col-footer { color: #666; }
 :root.dark .task-total { color: #666; }
 :root.dark .todo-status-tag { opacity: 0.85; }
+:root.dark .todo-date { color: #555; }
+:root.dark .created-at-value { color: #777; }
 :root.dark .detail-group-badge { opacity: 0.9; }
 :root.dark .group-add-btn:hover { background: #1e2a4a; }
 :root.dark .add-btn:hover { background: #1e2a4a; }
