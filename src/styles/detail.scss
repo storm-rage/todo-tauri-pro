@@ -61,7 +61,9 @@
   font-size: 0.82em; color: $text-3; font-weight: 600;
 }
 .field.full { flex-direction: column; align-items: flex-start; }
-.field.full label { width: auto; margin-bottom: 6px; }
+.field.full label { width: auto; 
+  // margin-bottom: 6px; 
+}
 
 .created-at-value {
   font-size: 0.8em; color: $text-4;
