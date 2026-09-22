@@ -57,70 +57,13 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   background: $scroll-thumb-hover;
 }
 
-/* ===== 自定义标题栏（全局） ===== */
-.titlebar {
-  display: flex !important;
-  flex-wrap: nowrap !important;
-  align-items: center;
-  justify-content: space-between;
-  height: 46px !important;
-  min-height: 46px;
-  padding: 0 4px 0 12px;
-  background: #e8e8e8;
-  border-bottom: 1px solid #d0d0d0;
-  flex-shrink: 0;
+/* ===== 拖拽态全局反馈（class 由 composables 挂在 body 上） ===== */
+/* 排序与调整栏宽过程中禁用文本选中，否则 pointermove 会拖出选区 */
+body.is-sorting {
   user-select: none;
-  transition: background 0.3s;
-  width: 100%;
+  cursor: grabbing;
 }
-.titlebar-left {
-  display: flex;
-  align-items: center;
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-}
-.titlebar-title {
-  font-size: 0.8em;
-  font-weight: 600;
-  color: $text-2;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.titlebar-right {
-  display: flex !important;
-  flex-wrap: nowrap !important;
-  align-items: center;
-  flex-shrink: 0;
-}
-.tb-btn {
-  width: 36px;
-  height: 30px;
-  border: none !important;
-  outline: none !important;
-  background: transparent;
-  color: $text-2;
-  font-size: 0.75em;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 0.15s;
-  flex-shrink: 0;
-}
-.tb-btn:hover { background: rgba(0,0,0,0.08); }
-.tb-btn.close:hover { background: #e81123; color: $panel; }
-.tb-sep {
-  color: #ccc;
-  font-size: 0.75em;
-  margin: 0 20px;
+body.is-resizing {
   user-select: none;
-  flex-shrink: 0;
+  cursor: col-resize;
 }
-:root.dark .titlebar { background: #1a1a1a; border-bottom-color: #2a2a2a; }
-:root.dark .titlebar-title { color: #aaa; }
-:root.dark .tb-btn { color: #aaa; }
-:root.dark .tb-btn:hover { background: rgba(255,255,255,0.08); }
-:root.dark .tb-btn.close:hover { background: #e81123; color: $panel; }
-:root.dark .tb-sep { color: #444; }

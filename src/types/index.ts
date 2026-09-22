@@ -29,6 +29,11 @@ export interface Todo {
   createdAt: string;
 }
 
+/** 界面布局持久化数据 */
+export interface UiLayout {
+  groupColWidth: number;
+}
+
 /** 持久化的应用数据 */
 export interface AppData {
   groups: TodoGroup[];

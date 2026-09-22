@@ -1,0 +1,23 @@
+@use "variables" as *;
+
+/* 通用复选框：被 tasks.scss / detail.scss 通过 @use 引入，随各自组件的 scoped 一起编译 */
+.todo-check {
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; flex-shrink: 0; cursor: pointer;
+}
+.todo-check input { position: absolute; opacity: 0; width: 0; height: 0; }
+.checkmark {
+  width: 17px; height: 17px;
+  border: 2px solid #ccc; border-radius: 5px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s;
+}
+.todo-check input:checked ~ .checkmark { background: $success; border-color: $success; }
+.todo-check input:checked ~ .checkmark::after {
+  content: "✓"; color: $panel; font-size: 11px; font-weight: 700;
+}
+.todo-check.big { width: 22px; height: 22px; }
+.todo-check.big .checkmark { width: 20px; height: 20px; border-radius: 6px; }
+.todo-check.big input:checked ~ .checkmark::after { font-size: 13px; }
+:root.dark .checkmark { border-color: #555; }

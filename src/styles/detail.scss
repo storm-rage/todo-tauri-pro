@@ -1,4 +1,5 @@
 @use "variables" as *;
+@use "check" as *;
 
 /* ========== 右栏：任务详情 ========== */
 .col-detail {
@@ -132,6 +133,8 @@
   width: 100%;
   flex: 1; min-height: 0;
   overflow-y: auto;
+  /* ul 默认带上缩进与项目符号，会顶乱步骤行宽度 */
+  list-style: none; margin: 0; padding: 0;
 }
 .steps-list::-webkit-scrollbar { width: 6px; }
 .steps-list::-webkit-scrollbar-track { background: transparent; }
@@ -145,15 +148,26 @@
   padding: 6px 10px; border-radius: 8px;
   background: #f8f9fa; transition: background 0.15s;
   flex-shrink: 0;
-  cursor: grab;
 }
-.step-item:active { cursor: grabbing; }
+/* 拖拽手柄：输入框需要保留选中文字的能力，所以只在手柄上给抓取光标 */
+.step-drag-handle {
+  width: 12px; flex-shrink: 0;
+  text-align: center; font-size: 0.9em; line-height: 1;
+  color: #ccc; cursor: grab; user-select: none;
+}
+.step-drag-handle:hover { color: $text-4; }
+:root.dark .step-drag-handle { color: #7a7a7a; }
+:root.dark .step-drag-handle:hover { color: #b0b0b0; }
 .step-item:hover { background: #f0f2f5; }
-.step-item.dragging { opacity: 0.4; background: $primary-weak; border: 1.5px dashed $primary-drag; }
+/* 用 outline 而不加 border：步骤行没有预留边框位，加 border 会多占 3px 导致拖动时列表抖动 */
+.step-item.dragging { opacity: 0.4; background: $primary-weak; outline: 1.5px dashed $primary-drag; }
 .step-item.drop-target { box-shadow: 0 -2px 0 0 $primary; }
+.step-item.drop-last { box-shadow: 0 2px 0 0 $primary; }
 :root.dark .step-item { background: $d-panel-2; }
 :root.dark .step-item:hover { background: $d-hover; }
 :root.dark .step-item.dragging { background: $d-weak; }
+:root.dark .step-item.drop-target { box-shadow: 0 -2px 0 0 $d-primary; }
+:root.dark .step-item.drop-last { box-shadow: 0 2px 0 0 $d-primary; }
 
 .step-input {
   flex: 1; font-size: 0.85em; padding: 4px 6px;
@@ -177,3 +191,13 @@
 }
 .step-del-btn:hover { background: $danger-weak; color: $danger; }
 :root.dark .step-del-btn:hover { background: #3b1a1a; color: $danger; }
+
+/* 未选中任务时的占位 */
+.no-detail {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  height: 100%; color: $faint; gap: 8px;
+}
+.no-detail-icon { font-size: 2.5em; }
+.no-detail p { font-size: 0.9em; }
+:root.dark .no-detail { color: $d-faint; }

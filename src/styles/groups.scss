@@ -42,14 +42,21 @@
 .group-item {
   display: flex; align-items: center; gap: 7px;
   padding: 8px 10px; border-radius: 8px;
-  cursor: pointer; transition: all 0.15s;
+  cursor: pointer;
+  /* 不写 all：避免 drop-target 的 box-shadow 被过渡，造成提示线拖尾 */
+  transition: background 0.15s;
   margin-bottom: 2px;
 }
 .group-item:hover { background: #f0f0f0; }
 .group-item.active { background: $primary-weak; }
 .group-item.dragging { opacity: 0.5; background: #e0e7ff; }
+/* 插入位置提示：drop-target 画在项上边，drop-last 画在最后一项下边 */
+.group-item.drop-target { box-shadow: 0 -2px 0 0 $primary; }
+.group-item.drop-last { box-shadow: 0 2px 0 0 $primary; }
 :root.dark .group-item:hover { background: $d-panel-2; }
 :root.dark .group-item.active { background: $d-weak; }
+:root.dark .group-item.drop-target { box-shadow: 0 -2px 0 0 $d-primary; }
+:root.dark .group-item.drop-last { box-shadow: 0 2px 0 0 $d-primary; }
 
 .group-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
 .group-name {

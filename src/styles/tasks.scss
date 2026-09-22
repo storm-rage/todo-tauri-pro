@@ -1,4 +1,5 @@
 @use "variables" as *;
+@use "check" as *;
 
 /* ========== 中栏：任务列表 ========== */
 .col-tasks {
@@ -53,7 +54,9 @@
 .todo-item {
   display: flex; align-items: center; gap: 10px;
   padding: 10px 12px; border-radius: 10px;
-  cursor: pointer; transition: all 0.15s;
+  cursor: pointer;
+  /* 不写 all：否则插入提示线的 box-shadow 会跟随淡入淡出，快速跨行时上一行残影 */
+  transition: background 0.15s, border-color 0.15s, opacity 0.15s;
   border: 1.5px solid transparent;
 }
 .todo-item:hover { background: $bg-hover; }
@@ -64,10 +67,12 @@
 .todo-item.done { opacity: 0.6; }
 .todo-item.dragging { opacity: 0.4; background: $primary-weak; border: 1.5px dashed $primary-drag; }
 .todo-item.drop-target { box-shadow: 0 -2px 0 0 $primary; }
+.todo-item.drop-last { box-shadow: 0 2px 0 0 $primary; }
 :root.dark .todo-item:hover { background: $d-panel-2; }
 :root.dark .todo-item.active { background: $d-weak; border-color: #3b4d8a; }
 :root.dark .todo-item.dragging { background: $d-weak; border-color: #3b4d8a; }
 :root.dark .todo-item.drop-target { box-shadow: 0 -2px 0 0 $d-primary; }
+:root.dark .todo-item.drop-last { box-shadow: 0 2px 0 0 $d-primary; }
 
 .todo-info {
   flex: 1; display: flex; flex-direction: column;
@@ -105,3 +110,13 @@
 }
 .delete-btn:hover { background: $danger-weak; color: $danger; }
 :root.dark .delete-btn:hover { background: #3b1a1a; }
+
+/* 空态与页脚 */
+.empty-tip { text-align: center; color: $faint; padding: 28px 0; font-size: 0.88em; }
+:root.dark .empty-tip { color: $d-faint; }
+
+.col-footer {
+  text-align: center; padding-top: 12px; color: $muted; font-size: 0.78em;
+  border-top: 1px solid $divider;
+}
+:root.dark .col-footer { border-top-color: #2a2a2a; color: $d-muted; }
